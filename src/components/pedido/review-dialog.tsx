@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { StarRating } from "@/components/ui/star-rating";
 import { Textarea } from "@/components/ui/textarea";
+import { compressImage } from "@/lib/compress-image";
 import { REVIEW_LIMITS } from "@/lib/reviews";
 import { createClient } from "@/lib/supabase/client";
 
@@ -74,7 +75,7 @@ export function ReviewDialog({
     setVideo(null);
   }
 
-  function handlePhotoSelect(event: React.ChangeEvent<HTMLInputElement>) {
+  async function handlePhotoSelect(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (files.length === 0) return;
@@ -88,9 +89,11 @@ export function ReviewDialog({
       return;
     }
 
+    const compressed = await Promise.all(files.map(compressImage));
+
     setPhotos((current) => {
-      const next = [...current, ...files].slice(0, REVIEW_LIMITS.maxPhotos);
-      if (current.length + files.length > REVIEW_LIMITS.maxPhotos) {
+      const next = [...current, ...compressed].slice(0, REVIEW_LIMITS.maxPhotos);
+      if (current.length + compressed.length > REVIEW_LIMITS.maxPhotos) {
         toast.error(`Envie no máximo ${REVIEW_LIMITS.maxPhotos} fotos.`);
       }
       return next;

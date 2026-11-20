@@ -5,6 +5,7 @@ import * as React from "react";
 import { Loader2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { compressImage } from "@/lib/compress-image";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 
@@ -33,11 +34,12 @@ export function ImageUpload({
 
     setIsUploading(true);
     try {
+      const compressed = await compressImage(file);
       const supabase = createClient();
-      const ext = file.name.split(".").pop();
+      const ext = compressed.name.split(".").pop();
       const path = `${crypto.randomUUID()}.${ext}`;
 
-      const { error } = await supabase.storage.from(bucket).upload(path, file, {
+      const { error } = await supabase.storage.from(bucket).upload(path, compressed, {
         cacheControl: "3600",
         upsert: false,
       });

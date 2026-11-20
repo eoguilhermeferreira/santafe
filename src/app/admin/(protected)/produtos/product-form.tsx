@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { compressImage } from "@/lib/compress-image";
 import { HOME_SECTION_LABELS } from "@/lib/product-constants";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -97,9 +98,10 @@ export function ProductForm({
       const supabase = createClient();
       const uploaded: string[] = [];
       for (const file of imageFiles) {
-        const ext = file.name.split(".").pop();
+        const compressed = await compressImage(file);
+        const ext = compressed.name.split(".").pop();
         const path = `${crypto.randomUUID()}.${ext}`;
-        const { error } = await supabase.storage.from("products").upload(path, file);
+        const { error } = await supabase.storage.from("products").upload(path, compressed);
         if (error) throw error;
         const { data } = supabase.storage.from("products").getPublicUrl(path);
         uploaded.push(data.publicUrl);
