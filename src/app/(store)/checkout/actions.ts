@@ -4,12 +4,13 @@ import { checkoutSchema, checkoutItemSchema } from "@/lib/checkout-schema";
 import { calculateCouponDiscount, calculatePixDiscount, combineDiscounts } from "@/lib/discount";
 import { getEffectivePromoPrice } from "@/lib/promo";
 import { getMelhorEnvioOptions, type ShippingOption } from "@/lib/melhor-envio";
-import { getPreferenceClient } from "@/lib/mercadopago";
+import { getPaymentClient, getPreferenceClient, mapMercadoPagoStatus } from "@/lib/mercadopago";
 import { calculateShipping } from "@/lib/shipping";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { onlyDigits } from "@/lib/format";
 import { fetchAddressByCep } from "@/lib/viacep";
 import { storeConfig } from "@/config/store";
+import type { PaymentStatus } from "@/types/database.types";
 import { z } from "zod";
 
 /**
@@ -294,19 +295,19 @@ export async function createOrder(input: unknown): Promise<CreateOrderResult> {
   return { orderId: order.id, orderNumber: order.order_number, total: order.total };
 }
 
-export interface CreatePreferenceResult {
-  initPoint?: string;
+export interface StartPaymentResult {
+  redirectUrl?: string;
   error?: string;
 }
 
 /**
- * Checkout Pro: gera a preferência de pagamento pro pedido já criado e
- * devolve o `init_point` — a URL da página de pagamento hospedada pelo
- * Mercado Pago pra onde o cliente é redirecionado (Pix, cartão de
- * crédito/débito de qualquer banco e boleto aparecem todos lá).
+ * Pix vai pra nossa página de QR Code (/checkout/pix), que só aceita Pix —
+ * o desconto do Pix nunca escapa pra outra forma de pagamento. Cartão e
+ * boleto vão pro Checkout Pro (página de pagamento hospedada pelo Mercado
+ * Pago), via `init_point` da preferência.
  */
-export async function createCheckoutPreference(orderId: string): Promise<CreatePreferenceResult> {
-  if (!orderId) return { error: "Pedido inválido." };
+export async function startPayment(orderId: string): Promise<StartPaymentResult> {
+  if (!z.string().uuid().safeParse(orderId).success) return { error: "Pedido inválido." };
 
   const supabase = createAdminClient();
   const { data: order, error: orderError } = await supabase
@@ -317,6 +318,7 @@ export async function createCheckoutPreference(orderId: string): Promise<CreateP
 
   if (orderError || !order) return { error: "Pedido não encontrado." };
   if (order.payment_status === "pago") return { error: "Este pedido já foi pago." };
+  if (order.payment_method === "pix") return { redirectUrl: `/checkout/pix?pedido=${order.id}` };
 
   const itemizedItems = order.order_items.map((item) => ({
     id: item.id,
@@ -354,20 +356,6 @@ export async function createCheckoutPreference(orderId: string): Promise<CreateP
 
   const isProduction = storeConfig.siteUrl.startsWith("https://");
 
-  // Quem escolheu Pix recebeu o desconto já pensando só em Pix — trava a
-  // página do Mercado Pago pra não deixar trocar pra cartão/boleto e
-  // manter o desconto.
-  const paymentMethods =
-    order.payment_method === "pix"
-      ? {
-          excluded_payment_types: [
-            { id: "credit_card" },
-            { id: "debit_card" },
-            { id: "ticket" },
-          ],
-        }
-      : undefined;
-
   try {
     const preference = getPreferenceClient();
     const response = await preference.create({
@@ -381,7 +369,6 @@ export async function createCheckoutPreference(orderId: string): Promise<CreateP
           failure: `${storeConfig.siteUrl}/checkout/erro?pedido=${order.order_number}`,
         },
         ...(isProduction ? { auto_return: "approved" as const } : {}),
-        ...(paymentMethods ? { payment_methods: paymentMethods } : {}),
         notification_url: `${storeConfig.siteUrl}/api/webhooks/mercadopago`,
         statement_descriptor: storeConfig.shortName,
       },
@@ -391,9 +378,142 @@ export async function createCheckoutPreference(orderId: string): Promise<CreateP
       return { error: "Não foi possível iniciar o pagamento." };
     }
 
-    return { initPoint: response.init_point };
+    return { redirectUrl: response.init_point };
   } catch (error) {
     console.error("Erro ao criar preferência no Mercado Pago", error);
     return { error: "Não foi possível iniciar o pagamento. Tente novamente." };
+  }
+}
+
+const PIX_EXPIRATION_MS = 30 * 60 * 1000;
+const PIX_ERROR = "Não foi possível gerar o Pix agora. Tente de novo em instantes ou fale com a loja.";
+
+export interface PixPaymentResult {
+  status?: PaymentStatus;
+  orderNumber?: number;
+  amount?: number;
+  discountLabel?: string | null;
+  qrCode?: string;
+  qrCodeBase64?: string;
+  expiresAt?: string;
+  error?: string;
+}
+
+/** O Mercado Pago espera o horário com fuso explícito (Brasília, sem horário de verão). */
+function toMercadoPagoDate(date: Date): string {
+  return new Date(date.getTime() - 3 * 60 * 60 * 1000).toISOString().replace("Z", "-03:00");
+}
+
+async function loadPixOrder(orderId: string) {
+  if (!z.string().uuid().safeParse(orderId).success) return null;
+  const { data } = await createAdminClient()
+    .from("orders")
+    .select("id, order_number, total, discount_label, email, customer_name, cpf, payment_method, payment_status, mercadopago_payment_id")
+    .eq("id", orderId)
+    .maybeSingle();
+  return data;
+}
+
+/**
+ * Gera (ou reaproveita, se ainda estiver valendo) a cobrança Pix do pedido
+ * direto na API de pagamentos do Mercado Pago e devolve o QR Code e o código
+ * copia e cola pra mostrar no nosso site. O pagamento leva o id do pedido
+ * como external_reference, então o webhook já existente o reconhece.
+ */
+export async function getOrCreatePixPayment(orderId: string): Promise<PixPaymentResult> {
+  const order = await loadPixOrder(orderId);
+  if (!order) return { error: "Pedido não encontrado." };
+  if (order.payment_method !== "pix") return { error: "Este pedido não foi feito com Pix." };
+
+  const base = { orderNumber: order.order_number, amount: order.total, discountLabel: order.discount_label };
+  if (order.payment_status === "pago") return { ...base, status: "pago" };
+
+  const payments = getPaymentClient();
+  try {
+    if (order.mercadopago_payment_id) {
+      const existing = await payments.get({ id: order.mercadopago_payment_id });
+      if (existing.status === "approved") return { ...base, status: "pago" };
+      const data = existing.point_of_interaction?.transaction_data;
+      const notExpired = !existing.date_of_expiration || new Date(existing.date_of_expiration) > new Date();
+      if (existing.status === "pending" && data?.qr_code && notExpired) {
+        return {
+          ...base,
+          status: "pendente",
+          qrCode: data.qr_code,
+          qrCodeBase64: data.qr_code_base64,
+          expiresAt: existing.date_of_expiration,
+        };
+      }
+    }
+
+    const [firstName, ...lastNames] = order.customer_name.trim().split(/\s+/);
+    const cpf = onlyDigits(order.cpf);
+    const payment = await payments.create({
+      body: {
+        transaction_amount: Number(order.total.toFixed(2)),
+        description: `Pedido #${order.order_number} — ${storeConfig.name}`,
+        payment_method_id: "pix",
+        external_reference: order.id,
+        notification_url: `${storeConfig.siteUrl}/api/webhooks/mercadopago`,
+        date_of_expiration: toMercadoPagoDate(new Date(Date.now() + PIX_EXPIRATION_MS)),
+        payer: {
+          email: order.email,
+          first_name: firstName,
+          ...(lastNames.length ? { last_name: lastNames.join(" ") } : {}),
+          ...(cpf.length === 11 ? { identification: { type: "CPF", number: cpf } } : {}),
+        },
+      },
+      // Mesma chave pra mesma tentativa: dois cliques/abas não geram duas cobranças.
+      requestOptions: { idempotencyKey: `pix-${order.id}-${order.mercadopago_payment_id ?? "1"}` },
+    });
+
+    const data = payment.point_of_interaction?.transaction_data;
+    if (!payment.id || !data?.qr_code) {
+      console.error("Mercado Pago não devolveu o QR Code do Pix", { paymentId: payment.id, status: payment.status });
+      return { error: PIX_ERROR };
+    }
+
+    await createAdminClient()
+      .from("orders")
+      .update({ mercadopago_payment_id: String(payment.id) })
+      .eq("id", order.id);
+
+    return {
+      ...base,
+      status: "pendente",
+      qrCode: data.qr_code,
+      qrCodeBase64: data.qr_code_base64,
+      expiresAt: payment.date_of_expiration,
+    };
+  } catch (error) {
+    console.error("Erro ao gerar Pix no Mercado Pago", error);
+    return { error: PIX_ERROR };
+  }
+}
+
+/**
+ * Consultado pela página do Pix a cada poucos segundos. Além do status já
+ * gravado pelo webhook, confere direto no Mercado Pago — assim o "pago"
+ * aparece na hora mesmo se o webhook atrasar.
+ */
+export async function getPixPaymentStatus(orderId: string): Promise<PixPaymentResult> {
+  const order = await loadPixOrder(orderId);
+  if (!order) return { error: "Pedido não encontrado." };
+
+  const base = { orderNumber: order.order_number };
+  if (order.payment_status !== "pendente" || !order.mercadopago_payment_id) {
+    return { ...base, status: order.payment_status };
+  }
+
+  try {
+    const payment = await getPaymentClient().get({ id: order.mercadopago_payment_id });
+    const status = mapMercadoPagoStatus(payment.status ?? "pending");
+    if (status !== order.payment_status) {
+      await createAdminClient().from("orders").update({ payment_status: status }).eq("id", order.id);
+    }
+    return { ...base, status };
+  } catch (error) {
+    console.error("Erro ao consultar Pix no Mercado Pago", error);
+    return { ...base, status: order.payment_status };
   }
 }

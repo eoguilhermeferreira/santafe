@@ -6,8 +6,8 @@ import { Loader2, ShoppingBag, Store, Truck } from "lucide-react";
 import { toast } from "sonner";
 
 import {
-  createCheckoutPreference,
   createOrder,
+  startPayment,
   getShippingOptions,
 } from "@/app/(store)/checkout/actions";
 import { useCart } from "@/components/cart/cart-provider";
@@ -166,16 +166,16 @@ export function CheckoutForm() {
       return;
     }
 
-    const preference = await createCheckoutPreference(order.orderId);
-    if (preference.error || !preference.initPoint) {
+    const payment = await startPayment(order.orderId);
+    if (payment.error || !payment.redirectUrl) {
       setIsSubmitting(false);
-      toast.error(preference.error ?? "Não foi possível iniciar o pagamento");
+      toast.error(payment.error ?? "Não foi possível iniciar o pagamento");
       return;
     }
 
-    // Redireciona pra página de pagamento do Mercado Pago (Checkout Pro) —
-    // navegação de página inteira, não router.push, já que sai do site.
-    window.location.href = preference.initPoint;
+    // Pix: nossa página de QR Code. Cartão/boleto: página do Mercado Pago
+    // (navegação de página inteira, já que sai do site).
+    window.location.href = payment.redirectUrl;
   }
 
   if (isHydrated && items.length === 0) {
@@ -308,8 +308,9 @@ export function CheckoutForm() {
           <Card className="space-y-4 p-6">
             <h2 className="font-display text-lg font-semibold">Forma de pagamento</h2>
             <p className="text-sm text-muted-foreground">
-              Você confirma e paga na página segura do Mercado Pago — Pix, cartão de
-              crédito, débito (de qualquer banco) ou boleto.
+              No Pix, o QR Code aparece na próxima tela, aqui mesmo no site. Cartão de
+              crédito, débito (de qualquer banco) ou boleto você paga na página segura do
+              Mercado Pago.
             </p>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {PAYMENT_OPTIONS.map((option) => (
@@ -329,9 +330,9 @@ export function CheckoutForm() {
             </div>
             {paymentMethod === "pix" && (
               <p className="text-xs text-muted-foreground">
-                O desconto do Pix já vem aplicado na próxima tela. Depois de ir pro
-                pagamento não dá pra trocar pra cartão mantendo o desconto — se mudar de
-                ideia, cancele e refaça o pedido escolhendo outra forma de pagamento.
+                O desconto do Pix já vem aplicado. Na próxima tela aparecem o QR Code e o
+                código Pix copia e cola — esse pedido só pode ser pago com Pix. Se preferir
+                cartão, refaça o pedido escolhendo cartão (o desconto vale só no Pix).
               </p>
             )}
           </Card>

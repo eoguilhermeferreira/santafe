@@ -4,7 +4,7 @@ import * as React from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { createCheckoutPreference } from "@/app/(store)/checkout/actions";
+import { startPayment } from "@/app/(store)/checkout/actions";
 import { lookupOrder, type OrderLookupResult } from "@/app/(store)/pedido/actions";
 import { ReviewDialog } from "@/components/pedido/review-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -51,13 +51,13 @@ export function OrderLookup({ initialOrderNumber }: { initialOrderNumber?: strin
 
   async function handlePayAgain(orderId: string) {
     setIsPaying(true);
-    const preference = await createCheckoutPreference(orderId);
-    if (preference.error || !preference.initPoint) {
+    const payment = await startPayment(orderId);
+    if (payment.error || !payment.redirectUrl) {
       setIsPaying(false);
-      toast.error(preference.error ?? "Não foi possível iniciar o pagamento.");
+      toast.error(payment.error ?? "Não foi possível iniciar o pagamento.");
       return;
     }
-    window.location.href = preference.initPoint;
+    window.location.href = payment.redirectUrl;
   }
 
   function handleReviewSubmitted(orderItemId: string, review: NonNullable<OrderLookupResult["order"]>["items"][number]["review"]) {
