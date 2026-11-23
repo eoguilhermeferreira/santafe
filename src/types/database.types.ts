@@ -92,6 +92,7 @@ export interface Database {
           id: string;
           product_id: string;
           url: string;
+          thumb_url: string | null;
           display_order: number;
         };
         Insert: Partial<Omit<Database["public"]["Tables"]["product_images"]["Row"], "id">> & {

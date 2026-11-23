@@ -24,7 +24,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { formatDateTime, formatPrice } from "@/lib/format";
 import type { OrderWithItems } from "@/types/database.types";
 
-const POLL_INTERVAL_MS = 8000;
+const POLL_INTERVAL_MS = 30000;
 
 export function OrderList({ initialOrders }: { initialOrders: OrderWithItems[] }) {
   const router = useRouter();

@@ -24,11 +24,13 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { compressImage } from "@/lib/compress-image";
+import { compressProductImage } from "@/lib/compress-image";
 import { HOME_SECTION_LABELS } from "@/lib/product-constants";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import type { Category, HomeSection, ProductWithRelations } from "@/types/database.types";
+
+type ProductImageDraft = { url: string; thumbUrl: string };
 
 type Variation = { value: string; price: string; stock: number };
 type HomeSectionOption = HomeSection | "__none__";
@@ -68,8 +70,8 @@ export function ProductForm({
   const [homeSection, setHomeSection] = React.useState<HomeSectionOption>(
     product?.home_section ?? "__none__"
   );
-  const [images, setImages] = React.useState<string[]>(
-    product?.product_images.map((i) => i.url) ?? []
+  const [images, setImages] = React.useState<ProductImageDraft[]>(
+    product?.product_images.map((i) => ({ url: i.url, thumbUrl: i.thumb_url ?? i.url })) ?? []
   );
   const [variationLabel, setVariationLabel] = React.useState(
     product?.product_variations[0]?.label ?? "Tamanho"
@@ -96,15 +98,26 @@ export function ProductForm({
     setIsUploading(true);
     try {
       const supabase = createClient();
-      const uploaded: string[] = [];
+      const uploaded: ProductImageDraft[] = [];
       for (const file of imageFiles) {
-        const compressed = await compressImage(file);
-        const ext = compressed.name.split(".").pop();
-        const path = `${crypto.randomUUID()}.${ext}`;
-        const { error } = await supabase.storage.from("products").upload(path, compressed);
-        if (error) throw error;
-        const { data } = supabase.storage.from("products").getPublicUrl(path);
-        uploaded.push(data.publicUrl);
+        const { large, thumb } = await compressProductImage(file);
+        const id = crypto.randomUUID();
+
+        const { error: largeError } = await supabase.storage
+          .from("products")
+          .upload(`${id}.webp`, large, { cacheControl: "31536000" });
+        if (largeError) throw largeError;
+
+        const { error: thumbError } = await supabase.storage
+          .from("products")
+          .upload(`${id}-thumb.webp`, thumb, { cacheControl: "31536000" });
+        if (thumbError) throw thumbError;
+
+        const url = supabase.storage.from("products").getPublicUrl(`${id}.webp`).data.publicUrl;
+        const thumbUrl = supabase.storage
+          .from("products")
+          .getPublicUrl(`${id}-thumb.webp`).data.publicUrl;
+        uploaded.push({ url, thumbUrl });
       }
       setImages((current) => [...current, ...uploaded]);
     } catch (error) {
@@ -192,7 +205,7 @@ export function ProductForm({
       weight_grams: Number(weight),
       is_active: isActive,
       home_section: homeSection === "__none__" ? null : homeSection,
-      images: images.map((url) => ({ url })),
+      images: images.map((image) => ({ url: image.url, thumb_url: image.thumbUrl })),
       variations: variations
         .filter((v) => v.value.trim())
         .map((v) => ({
@@ -358,9 +371,9 @@ export function ProductForm({
             isDraggingOver ? "border-accent bg-accent/10" : "border-transparent"
           )}
         >
-          {images.map((url, index) => (
-            <div key={url} className="relative size-24 overflow-hidden rounded-md border border-border">
-              <Image src={url} alt="" fill className="object-cover" />
+          {images.map((image, index) => (
+            <div key={image.url} className="relative size-24 overflow-hidden rounded-md border border-border">
+              <Image src={image.thumbUrl} alt="" fill className="object-cover" />
               <button
                 type="button"
                 onClick={() => setImages((current) => current.filter((_, i) => i !== index))}

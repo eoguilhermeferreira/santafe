@@ -37,6 +37,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# relatórios gerados pelos scripts de fotos (scripts/*-fotos-*.mjs)
+/relatorio-*.md
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

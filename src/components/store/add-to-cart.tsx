@@ -9,6 +9,7 @@ import { useCart } from "@/components/cart/cart-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { discountPercent, formatDateTime, formatPrice } from "@/lib/format";
+import { productThumbUrl } from "@/lib/image-url";
 import { getEffectivePromoPrice } from "@/lib/promo";
 import { cn } from "@/lib/utils";
 import type { ProductWithRelations } from "@/types/database.types";
@@ -37,7 +38,7 @@ export function AddToCart({ product }: { product: ProductWithRelations }) {
         productId: product.id,
         slug: product.slug,
         name: product.name,
-        imageUrl: product.product_images[0]?.url ?? null,
+        imageUrl: product.product_images[0] ? productThumbUrl(product.product_images[0]) : null,
         unitPrice,
         weightGrams: product.weight_grams,
         maxStock: stock,

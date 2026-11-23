@@ -5,6 +5,7 @@ import * as React from "react";
 import { ZoomIn } from "lucide-react";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { productThumbUrl } from "@/lib/image-url";
 import { cn } from "@/lib/utils";
 import type { ProductImage } from "@/types/database.types";
 
@@ -69,7 +70,7 @@ export function ProductGallery({
                 i === active ? "border-accent" : "border-transparent"
               )}
             >
-              <Image src={image.url} alt="" fill className="object-cover" />
+              <Image src={productThumbUrl(image)} alt="" fill className="object-cover" />
             </button>
           ))}
         </div>

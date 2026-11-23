@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import { StarRating } from "@/components/ui/star-rating";
 import { Textarea } from "@/components/ui/textarea";
-import { compressImage } from "@/lib/compress-image";
+import { compressImage, LARGE_DIMENSION } from "@/lib/compress-image";
 import { REVIEW_LIMITS } from "@/lib/reviews";
 import { createClient } from "@/lib/supabase/client";
 
@@ -89,7 +89,9 @@ export function ReviewDialog({
       return;
     }
 
-    const compressed = await Promise.all(files.map(compressImage));
+    const compressed = await Promise.all(
+      files.map((file) => compressImage(file, LARGE_DIMENSION))
+    );
 
     setPhotos((current) => {
       const next = [...current, ...compressed].slice(0, REVIEW_LIMITS.maxPhotos);
@@ -147,7 +149,10 @@ export function ReviewDialog({
       const slot = prepared.photoSlots[i];
       const { error } = await supabase.storage
         .from("reviews")
-        .uploadToSignedUrl(slot.path, slot.token, photos[i], { contentType: photos[i].type });
+        .uploadToSignedUrl(slot.path, slot.token, photos[i], {
+          contentType: photos[i].type,
+          cacheControl: "31536000",
+        });
       if (error) {
         setIsSubmitting(false);
         toast.error("Falha ao enviar as fotos. Tente novamente.");
@@ -162,6 +167,7 @@ export function ReviewDialog({
         .from("reviews")
         .uploadToSignedUrl(prepared.videoSlot.path, prepared.videoSlot.token, video, {
           contentType: video.type,
+          cacheControl: "31536000",
         });
       if (error) {
         setIsSubmitting(false);

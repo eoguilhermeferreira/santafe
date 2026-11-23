@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import * as React from "react";
-import { Pencil, Trash2 } from "lucide-react";
+import { ImageOff, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { deleteProduct, toggleProductActive } from "@/app/admin/(protected)/produtos/actions";
@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatPrice } from "@/lib/format";
+import { productThumbUrl } from "@/lib/image-url";
 import type { ProductWithRelations } from "@/types/database.types";
 
 export function ProductList({ products }: { products: ProductWithRelations[] }) {
@@ -60,8 +61,18 @@ export function ProductList({ products }: { products: ProductWithRelations[] }) 
             <TableRow key={product.id}>
               <TableCell>
                 <div className="relative size-10 overflow-hidden rounded-md bg-muted">
-                  {product.product_images[0] && (
-                    <Image src={product.product_images[0].url} alt="" fill className="object-cover" />
+                  {product.product_images[0] ? (
+                    <Image
+                      src={productThumbUrl(product.product_images[0])}
+                      alt=""
+                      fill
+                      className="object-cover"
+                    />
+                  ) : (
+                    <ImageOff
+                      aria-label="Sem foto"
+                      className="absolute inset-0 m-auto size-4 text-muted-foreground"
+                    />
                   )}
                 </div>
               </TableCell>

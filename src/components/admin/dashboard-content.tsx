@@ -8,7 +8,7 @@ import { RecentOrders } from "@/components/admin/recent-orders";
 import { StatCard } from "@/components/admin/stat-card";
 import { formatPrice } from "@/lib/format";
 
-const POLL_INTERVAL_MS = 8000;
+const POLL_INTERVAL_MS = 30000;
 
 /** Mesmo esquema de polling da lista de pedidos — atualiza sozinho, sem F5. */
 export function DashboardContent({ initialStats }: { initialStats: DashboardStats }) {

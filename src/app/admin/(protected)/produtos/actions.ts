@@ -18,7 +18,7 @@ const productFormSchema = z.object({
   is_active: z.boolean(),
   home_section: z.enum(["mais_vendidos", "novidades", "ofertas"]).nullable(),
   barcode: z.string().trim().nullable(),
-  images: z.array(z.object({ url: z.string().min(1) })),
+  images: z.array(z.object({ url: z.string().min(1), thumb_url: z.string().min(1).nullable() })),
   variations: z.array(
     z.object({
       label: z.string().trim().min(1),
@@ -70,7 +70,7 @@ export async function getProductByBarcode(barcode: string): Promise<ProductByBar
 async function saveRelations(
   supabase: Awaited<ReturnType<typeof createClient>>,
   productId: string,
-  images: { url: string }[],
+  images: { url: string; thumb_url: string | null }[],
   variations: { label: string; value: string; price: number | null; stock: number }[]
 ) {
   await supabase.from("product_images").delete().eq("product_id", productId);
@@ -81,6 +81,7 @@ async function saveRelations(
       images.map((image, index) => ({
         product_id: productId,
         url: image.url,
+        thumb_url: image.thumb_url,
         display_order: index,
       }))
     );

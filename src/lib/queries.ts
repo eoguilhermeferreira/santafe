@@ -11,7 +11,7 @@ import type {
 
 const PRODUCT_SELECT = `
   *,
-  product_images ( id, url, display_order ),
+  product_images ( id, url, thumb_url, display_order ),
   product_variations ( id, label, value, price, stock ),
   categories:category_id ( id, name, slug )
 `;

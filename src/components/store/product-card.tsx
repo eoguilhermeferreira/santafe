@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { discountPercent, formatPrice } from "@/lib/format";
+import { productThumbUrl } from "@/lib/image-url";
 import { getEffectivePromoPrice } from "@/lib/promo";
 import type { ProductWithRelations } from "@/types/database.types";
 
@@ -21,7 +22,7 @@ export function ProductCard({ product }: { product: ProductWithRelations }) {
       <div className="relative aspect-square overflow-hidden bg-muted">
         {image ? (
           <Image
-            src={image.url}
+            src={productThumbUrl(image)}
             alt={product.name}
             fill
             sizes="(min-width: 1024px) 22vw, (min-width: 640px) 33vw, 50vw"

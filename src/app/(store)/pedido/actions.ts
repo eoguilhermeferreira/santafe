@@ -63,7 +63,7 @@ export async function lookupOrder(input: unknown): Promise<OrderLookupResult> {
   const supabase = createAdminClient();
   const { data: order } = await supabase
     .from("orders")
-    .select("*, order_items(*, products(slug, product_images(url, display_order)))")
+    .select("*, order_items(*, products(slug, product_images(url, thumb_url, display_order)))")
     .eq("order_number", parsed.data.orderNumber)
     .maybeSingle();
 
@@ -102,7 +102,7 @@ export async function lookupOrder(input: unknown): Promise<OrderLookupResult> {
           orderItemId: item.id,
           productId: item.product_id,
           productSlug: item.products?.slug ?? null,
-          productImage: images[0]?.url ?? null,
+          productImage: images[0] ? (images[0].thumb_url ?? images[0].url) : null,
           productName: item.product_name,
           quantity: item.quantity,
           unitPrice: item.unit_price,

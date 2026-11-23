@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { ImageOff, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 
 import { useCart } from "@/components/cart/cart-provider";
 import { Button } from "@/components/ui/button";
@@ -56,8 +56,10 @@ export function CartSheet() {
                   className="flex gap-3 border-b border-border pb-4"
                 >
                   <div className="relative size-16 shrink-0 overflow-hidden rounded-md bg-muted">
-                    {item.imageUrl && (
+                    {item.imageUrl ? (
                       <Image src={item.imageUrl} alt={item.name} fill className="object-cover" />
+                    ) : (
+                      <ImageOff className="absolute inset-0 m-auto size-5 text-muted-foreground" />
                     )}
                   </div>
                   <div className="flex flex-1 flex-col gap-1">
