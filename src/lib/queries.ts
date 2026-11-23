@@ -121,7 +121,12 @@ export async function getProductsByHomeSection(
   const { data, error } = await query;
   if (error) throw error;
 
-  const products = (data as unknown as ProductWithRelations[]).map(sortImages);
+  // A vitrine da home só mostra produto que já tem foto — card "Sem imagem"
+  // na página principal passa a impressão de loja incompleta. Quando a foto
+  // for cadastrada, o produto entra no sorteio sozinho.
+  const products = (data as unknown as ProductWithRelations[])
+    .map(sortImages)
+    .filter((product) => product.product_images.length > 0);
   return options.random ? shuffle(products).slice(0, limit) : products;
 }
 

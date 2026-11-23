@@ -21,18 +21,43 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   if (banners.length === 0) return null;
 
   const banner = banners[index];
+  const hasText = Boolean(banner.title || banner.description || banner.button_label);
 
   const bannerContent = (
     <>
-      <Image
-        src={banner.image_url}
-        alt={banner.title ?? ""}
-        fill
-        priority={index === 0}
-        sizes="100vw"
-        className="object-cover"
-      />
-      {(banner.title || banner.description || banner.button_label) && (
+      {hasText ? (
+        <Image
+          src={banner.image_url}
+          alt={banner.title ?? ""}
+          fill
+          priority={index === 0}
+          sizes="100vw"
+          className="object-cover"
+        />
+      ) : (
+        // Arte pronta, com o texto dentro da imagem: mostra inteira (sem cortar
+        // as bordas, que mudam de formato entre celular e computador) sobre
+        // uma cópia desfocada dela mesma.
+        <>
+          <Image
+            src={banner.image_url}
+            alt=""
+            aria-hidden
+            fill
+            sizes="100vw"
+            className="scale-110 object-cover blur-2xl"
+          />
+          <Image
+            src={banner.image_url}
+            alt=""
+            fill
+            priority={index === 0}
+            sizes="100vw"
+            className="object-contain"
+          />
+        </>
+      )}
+      {hasText && (
         <div className="absolute inset-0 flex flex-col justify-end gap-1.5 bg-gradient-to-t from-black/70 via-black/15 to-transparent p-4 sm:gap-2 sm:p-6 lg:p-10">
           {banner.title && (
             <h2 className="font-display text-lg font-semibold text-white sm:text-2xl lg:text-4xl">

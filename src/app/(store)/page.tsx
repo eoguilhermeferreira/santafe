@@ -9,13 +9,11 @@ import { ProductSection } from "@/components/store/product-section";
 import { Reveal } from "@/components/store/reveal";
 import { storeConfig } from "@/config/store";
 import { FAQ_ITEMS } from "@/lib/faq";
-import { getBannersBySlot, getProducts, getProductsByHomeSection } from "@/lib/queries";
+import { getBannersBySlot, getProductsByHomeSection } from "@/lib/queries";
 import { withTimeout } from "@/lib/with-timeout";
 import type { Banner, BannerSlot } from "@/types/database.types";
 
 const HIGHLIGHT_FAQ_ITEMS = FAQ_ITEMS.filter((item) => item.highlight);
-
-const EMPTY_PRODUCTS = { products: [], total: 0 };
 
 const EMPTY_BANNER_SLOTS: Record<BannerSlot, Banner[]> = {
   topo: [],
@@ -29,15 +27,12 @@ export default async function HomePage() {
   // Teto de 6s por consulta — se o Supabase estiver lento, a home renderiza
   // com essa seção vazia em vez de a página inteira estourar o timeout da
   // Vercel e cair com "Gateway Timeout".
-  const [bannerSlots, maisVendidos, novidades, ofertas, imagens, tercos] =
-    await Promise.all([
-      withTimeout(getBannersBySlot(), 6000, EMPTY_BANNER_SLOTS),
-      withTimeout(getProductsByHomeSection("mais_vendidos", 8, { random: true }), 6000, []),
-      withTimeout(getProductsByHomeSection("novidades", 8, { random: true }), 6000, []),
-      withTimeout(getProductsByHomeSection("ofertas", 8, { random: true }), 6000, []),
-      withTimeout(getProducts({ categorySlug: "imagens", pageSize: 8 }), 6000, EMPTY_PRODUCTS),
-      withTimeout(getProducts({ categorySlug: "tercos", pageSize: 8 }), 6000, EMPTY_PRODUCTS),
-    ]);
+  const [bannerSlots, maisVendidos, novidades, ofertas] = await Promise.all([
+    withTimeout(getBannersBySlot(), 6000, EMPTY_BANNER_SLOTS),
+    withTimeout(getProductsByHomeSection("mais_vendidos", 8, { random: true }), 6000, []),
+    withTimeout(getProductsByHomeSection("novidades", 8, { random: true }), 6000, []),
+    withTimeout(getProductsByHomeSection("ofertas", 8, { random: true }), 6000, []),
+  ]);
 
   // Banners promocionais do meio da home: se ela já configurou um banner
   // pra esse local no admin, usa ele; senão cai no texto/imagem padrão.
@@ -129,14 +124,6 @@ export default async function HomePage() {
             buttonLabel={sagradaFamiliaBanner?.button_label ?? undefined}
             href={sagradaFamiliaBanner?.button_link ?? undefined}
           />
-        </Reveal>
-
-        <Reveal>
-          <ProductSection title="Imagens" href="/categoria/imagens" products={imagens.products} />
-        </Reveal>
-
-        <Reveal>
-          <ProductSection title="Terços" href="/categoria/tercos" products={tercos.products} />
         </Reveal>
 
         <Reveal className="space-y-4">

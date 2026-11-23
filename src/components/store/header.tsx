@@ -63,7 +63,7 @@ export function Header({ categories }: { categories: Category[] }) {
       className={cn(
         "transition-colors duration-300",
         isHomeOverlay
-          ? "bg-gradient-to-b from-black/45 via-black/10 to-transparent"
+          ? "bg-gradient-to-b from-black/45 via-black/10 to-transparent [&_svg]:drop-shadow-[0_1px_3px_rgba(0,0,0,0.6)]"
           : "border-b border-border bg-background/95 backdrop-blur"
       )}
     >
@@ -186,7 +186,9 @@ export function Header({ categories }: { categories: Category[] }) {
           aria-label="Categorias"
           className={cn(
             "border-t transition-colors duration-300",
-            isHomeOverlay ? "border-white/20 text-white" : "border-border text-foreground"
+            isHomeOverlay
+              ? "border-white/20 text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.7)]"
+              : "border-border text-foreground"
           )}
         >
           <div className="mx-auto flex max-w-7xl items-center gap-5 overflow-x-auto px-4 py-2.5 sm:gap-6">
