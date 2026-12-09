@@ -24,7 +24,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { compressProductImage } from "@/lib/compress-image";
+import { compressProductImage, MIN_SHARP_DIMENSION, readImageSize } from "@/lib/compress-image";
 import { HOME_SECTION_LABELS } from "@/lib/product-constants";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -99,7 +99,12 @@ export function ProductForm({
     try {
       const supabase = createClient();
       const uploaded: ProductImageDraft[] = [];
+      const small: string[] = [];
       for (const file of imageFiles) {
+        const size = await readImageSize(file);
+        if (size && Math.max(size.width, size.height) < MIN_SHARP_DIMENSION) {
+          small.push(`${file.name} (${size.width}×${size.height})`);
+        }
         const { large, thumb } = await compressProductImage(file);
         const id = crypto.randomUUID();
 
@@ -120,6 +125,12 @@ export function ProductForm({
         uploaded.push({ url, thumbUrl });
       }
       setImages((current) => [...current, ...uploaded]);
+      if (small.length > 0) {
+        toast.warning(
+          `${small.length === 1 ? "Essa foto é pequena" : `${small.length} fotos são pequenas`} e vai aparecer borrada na loja: ${small.slice(0, 3).join(", ")}${small.length > 3 ? "…" : ""}. Use uma foto maior — de preferência a original do celular.`,
+          { duration: 15000 }
+        );
+      }
     } catch (error) {
       console.error(error);
       toast.error("Falha ao enviar imagem");

@@ -8,6 +8,21 @@ export const LARGE_DIMENSION = 1600;
 export const BANNER_DIMENSION = 1920;
 const WEBP_QUALITY = 0.86;
 
+/** Abaixo disso a foto fica borrada na loja (o card mostra ~500px no celular). */
+export const MIN_SHARP_DIMENSION = 600;
+
+/** Tamanho real da foto escolhida, ou null se o navegador não conseguir ler. */
+export async function readImageSize(file: File): Promise<{ width: number; height: number } | null> {
+  try {
+    const bitmap = await createImageBitmap(file);
+    const size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return size;
+  } catch {
+    return null;
+  }
+}
+
 async function resizeToWebp(file: File, maxDimension: number, quality: number): Promise<File> {
   const bitmap = await createImageBitmap(file);
   const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
