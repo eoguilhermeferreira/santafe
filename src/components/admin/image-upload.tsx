@@ -5,7 +5,7 @@ import * as React from "react";
 import { Loader2, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { compressImage, LARGE_DIMENSION, THUMB_DIMENSION } from "@/lib/compress-image";
+import { BANNER_DIMENSION, compressImage, THUMB_DIMENSION } from "@/lib/compress-image";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 
@@ -34,9 +34,9 @@ export function ImageUpload({
 
     setIsUploading(true);
     try {
-      // Banners aparecem em tela cheia (precisam do tamanho "grande");
-      // categorias só aparecem em miniaturas no painel.
-      const maxDimension = bucket === "banners" ? LARGE_DIMENSION : THUMB_DIMENSION;
+      // Banners aparecem em tela cheia no computador (precisam de largura
+      // total); categorias só aparecem em miniaturas no painel.
+      const maxDimension = bucket === "banners" ? BANNER_DIMENSION : THUMB_DIMENSION;
       const compressed = await compressImage(file, maxDimension);
       const supabase = createClient();
       const ext = compressed.name.split(".").pop();

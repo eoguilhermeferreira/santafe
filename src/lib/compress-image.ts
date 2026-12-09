@@ -1,8 +1,12 @@
 "use client";
 
-export const THUMB_DIMENSION = 400;
-export const LARGE_DIMENSION = 1200;
-const WEBP_QUALITY = 0.82;
+// A miniatura precisa ter pelo menos o dobro da largura que o card mostra no
+// celular (tela retina), senão fica macia; a grande cobre a foto original do
+// WhatsApp (1200×1600) sem reduzir.
+export const THUMB_DIMENSION = 640;
+export const LARGE_DIMENSION = 1600;
+export const BANNER_DIMENSION = 1920;
+const WEBP_QUALITY = 0.86;
 
 async function resizeToWebp(file: File, maxDimension: number, quality: number): Promise<File> {
   const bitmap = await createImageBitmap(file);

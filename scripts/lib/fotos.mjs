@@ -3,9 +3,9 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import sharp from "sharp";
 
-export const LARGE_WIDTH = 1200;
-export const THUMB_WIDTH = 400;
-const WEBP_QUALITY = 82;
+export const LARGE_WIDTH = 1600;
+export const THUMB_WIDTH = 640;
+const WEBP_QUALITY = 86;
 const CACHE_ONE_YEAR = "31536000";
 
 export function supabaseFromEnv() {
