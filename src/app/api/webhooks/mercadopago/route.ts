@@ -38,6 +38,30 @@ export async function POST(request: NextRequest) {
     const paymentMethod = mapMercadoPagoPaymentType(payment.payment_type_id);
     const supabase = createAdminClient();
 
+    const { data: current } = await supabase
+      .from("orders")
+      .select("payment_status, payment_method, mercadopago_payment_id")
+      .eq("id", orderId)
+      .maybeSingle();
+    if (!current) return NextResponse.json({ received: true });
+
+    // Aviso atrasado nunca desfaz um pagamento já confirmado ou reembolsado.
+    const isFinal = status === "pago" || status === "reembolsado";
+    if (!isFinal && (current.payment_status === "pago" || current.payment_status === "reembolsado")) {
+      return NextResponse.json({ received: true });
+    }
+    // No Pix, quando o cliente gera um código novo o pedido passa a valer pelo
+    // código novo: o aviso "cancelado/vencido" do código antigo é ignorado.
+    if (
+      !isFinal &&
+      current.payment_method === "pix" &&
+      current.mercadopago_payment_id &&
+      payment.id &&
+      current.mercadopago_payment_id !== String(payment.id)
+    ) {
+      return NextResponse.json({ received: true });
+    }
+
     await supabase
       .from("orders")
       .update({

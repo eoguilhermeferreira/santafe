@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { isReviewEligible, REVIEW_LIMITS } from "@/lib/reviews";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { DeliveryStatus, PaymentStatus, ReviewStatus } from "@/types/database.types";
+import type { DeliveryStatus, PaymentMethod, PaymentStatus, ReviewStatus } from "@/types/database.types";
 
 const lookupInput = z.object({
   orderNumber: z.coerce.number().int().positive(),
@@ -120,6 +120,80 @@ export async function lookupOrder(input: unknown): Promise<OrderLookupResult> {
         };
       }),
     },
+  };
+}
+
+const listInput = z.object({
+  email: z.string().trim().email(),
+  cpf: z.string().transform((value) => value.replace(/\D/g, "")).pipe(z.string().length(11)),
+});
+
+export interface MyOrderSummary {
+  id: string;
+  orderNumber: number;
+  createdAt: string;
+  total: number;
+  paymentMethod: PaymentMethod | null;
+  paymentStatus: PaymentStatus;
+  deliveryStatus: DeliveryStatus;
+  deliveryMethod: "entrega" | "retirada";
+  trackingCode: string | null;
+  itemCount: number;
+  firstItemName: string | null;
+  firstItemImage: string | null;
+}
+
+export interface MyOrdersResult {
+  error?: string;
+  orders?: MyOrderSummary[];
+}
+
+/**
+ * "Meus pedidos" sem login: e-mail + CPF usados na compra. O CPF é a prova de
+ * que a pessoa é a dona do e-mail — só com o e-mail qualquer um listaria os
+ * pedidos de outra pessoa. A mensagem de erro é a mesma pra e-mail errado e
+ * CPF errado, pra não revelar qual dos dois existe na loja.
+ */
+export async function listMyOrders(input: unknown): Promise<MyOrdersResult> {
+  const parsed = listInput.safeParse(input);
+  if (!parsed.success) return { error: "Informe o e-mail e o CPF usados na compra." };
+
+  const { data } = await createAdminClient()
+    .from("orders")
+    .select(
+      "id, order_number, created_at, total, email, payment_method, payment_status, delivery_status, delivery_method, tracking_code, order_items(product_name, quantity, products(product_images(url, thumb_url, display_order)))"
+    )
+    .eq("cpf", parsed.data.cpf)
+    .order("created_at", { ascending: false })
+    .limit(50);
+
+  const email = parsed.data.email.toLowerCase();
+  const mine = (data ?? []).filter((order) => order.email.toLowerCase() === email);
+  if (mine.length === 0) {
+    return { error: "Não encontramos pedidos com esse e-mail e CPF. Confira os dados." };
+  }
+
+  return {
+    orders: mine.map((order) => {
+      const first = order.order_items[0];
+      const images = [...(first?.products?.product_images ?? [])].sort(
+        (a, b) => a.display_order - b.display_order
+      );
+      return {
+        id: order.id,
+        orderNumber: order.order_number,
+        createdAt: order.created_at,
+        total: order.total,
+        paymentMethod: order.payment_method,
+        paymentStatus: order.payment_status,
+        deliveryStatus: order.delivery_status,
+        deliveryMethod: order.delivery_method,
+        trackingCode: order.tracking_code,
+        itemCount: order.order_items.reduce((sum, item) => sum + item.quantity, 0),
+        firstItemName: first?.product_name ?? null,
+        firstItemImage: images[0] ? (images[0].thumb_url ?? images[0].url) : null,
+      };
+    }),
   };
 }
 
