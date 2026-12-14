@@ -345,10 +345,10 @@ export function ProductForm({
             <Switch checked={isActive} onCheckedChange={setIsActive} />
             <Label>Ativo</Label>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Label>Seção da home</Label>
             <Select value={homeSection ?? "__none__"} onValueChange={(v) => setHomeSection(v as typeof homeSection)}>
-              <SelectTrigger className="w-48">
+              <SelectTrigger className="w-full sm:w-48">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

@@ -191,7 +191,7 @@ export function CheckoutForm() {
   }
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-8 px-4 py-8 lg:grid-cols-3">
+    <div className="mx-auto grid max-w-5xl grid-cols-[minmax(0,1fr)] gap-8 px-4 py-8 lg:grid-cols-3">
       <div className="lg:col-span-2">
         <form onSubmit={handleSubmit} className="space-y-8">
           <Card className="space-y-4 p-6">

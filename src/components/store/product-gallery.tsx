@@ -23,7 +23,7 @@ export function ProductGallery({
   const current = images[active];
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-3">
       <button
         type="button"
         onClick={() => current && setZoomOpen(true)}

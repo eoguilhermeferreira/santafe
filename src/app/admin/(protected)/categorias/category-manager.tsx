@@ -158,7 +158,47 @@ export function CategoryManager({ categories }: { categories: Category[] }) {
         </Dialog>
       </div>
 
-      <div className="rounded-lg border border-border bg-card">
+      <ul className="space-y-2 md:hidden">
+        {categories.map((category) => (
+          <li key={category.id} className="flex items-center gap-2 rounded-lg border border-border bg-card p-3">
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-medium">{category.name}</p>
+              <p className="truncate text-xs text-muted-foreground">
+                {categories.find((c) => c.id === category.parent_id)?.name ?? "Categoria de topo"} · ordem {category.display_order}
+              </p>
+              <Badge className="mt-1.5" variant={category.is_active ? "success" : "secondary"}>
+                {category.is_active ? "Ativa" : "Desativada"}
+              </Badge>
+            </div>
+            <Button size="icon" variant="ghost" aria-label="Editar categoria" className="size-10" onClick={() => openEdit(category)}>
+              <Pencil className="size-4" />
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button size="icon" variant="ghost" aria-label="Remover categoria" className="size-10">
+                  <Trash2 className="size-4 text-destructive" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Remover categoria?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Produtos dessa categoria ficarão sem categoria. Essa ação não pode ser desfeita.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction disabled={isPending} onClick={() => handleDelete(category.id)}>
+                    Remover
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden rounded-lg border border-border bg-card md:block">
         <Table>
           <TableHeader>
             <TableRow>

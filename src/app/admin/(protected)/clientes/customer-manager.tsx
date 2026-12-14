@@ -133,7 +133,51 @@ export function CustomerManager({ customers }: { customers: Customer[] }) {
         </Dialog>
       </div>
 
-      <div className="rounded-lg border border-border bg-card">
+      <ul className="space-y-2 md:hidden">
+        {customers.map((customer) => (
+          <li key={customer.id} className="flex items-center gap-2 rounded-lg border border-border bg-card p-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium leading-snug">{customer.name}</p>
+              <p className="truncate text-sm text-muted-foreground">{customer.email || customer.phone || "—"}</p>
+              {customer.city && (
+                <p className="text-xs text-muted-foreground">{customer.city} - {customer.state}</p>
+              )}
+            </div>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label="Editar cliente"
+              className="size-10"
+              onClick={() => {
+                setEditing(customer);
+                setOpen(true);
+              }}
+            >
+              <Pencil className="size-4" />
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button size="icon" variant="ghost" aria-label="Remover cliente" className="size-10">
+                  <Trash2 className="size-4 text-destructive" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Remover cliente?</AlertDialogTitle>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction disabled={isPending} onClick={() => handleDelete(customer.id)}>
+                    Remover
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden rounded-lg border border-border bg-card md:block">
         <Table>
           <TableHeader>
             <TableRow>

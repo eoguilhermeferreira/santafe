@@ -116,7 +116,7 @@ export function AddToCart({ product }: { product: ProductWithRelations }) {
 
       {canBuy ? (
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center rounded-md border border-input">
               <Button
                 variant="ghost"
@@ -134,7 +134,7 @@ export function AddToCart({ product }: { product: ProductWithRelations }) {
                 <Plus className="size-4" />
               </Button>
             </div>
-            <Button size="lg" variant="outline" className="flex-1" onClick={handleAdd}>
+            <Button size="lg" variant="outline" className="min-w-48 flex-1" onClick={handleAdd}>
               <ShoppingBag /> Adicionar ao carrinho
             </Button>
           </div>
