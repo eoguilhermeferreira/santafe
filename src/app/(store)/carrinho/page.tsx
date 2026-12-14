@@ -34,7 +34,7 @@ export default function CarrinhoPage() {
       <BackButton />
       <h1 className="mb-6 mt-2 font-display text-2xl font-semibold sm:text-3xl">Seu carrinho</h1>
 
-      <div className="grid gap-8 lg:grid-cols-3">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-3">
         <div className="space-y-4 lg:col-span-2">
           {items.map((item) => (
             <Card

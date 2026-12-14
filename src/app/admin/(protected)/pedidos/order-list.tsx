@@ -54,7 +54,54 @@ export function OrderList({ initialOrders }: { initialOrders: OrderWithItems[] }
   }
 
   return (
-    <div className="rounded-lg border border-border bg-card">
+    <>
+    <ul className="space-y-2 md:hidden">
+      {orders.map((order) => (
+        <li key={order.id} className="relative rounded-lg border border-border bg-card">
+          <Link href={`/admin/pedidos/${order.id}`} className="block p-3 pr-14">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-semibold">#{order.order_number}</span>
+              <span className="text-xs text-muted-foreground">{formatDateTime(order.created_at)}</span>
+            </div>
+            <p className="mt-0.5 truncate text-sm">{order.customer_name}</p>
+            <p className="mt-0.5 text-sm font-semibold">{formatPrice(order.total)}</p>
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              <PaymentStatusBadge status={order.payment_status} />
+              <DeliveryStatusBadge status={order.delivery_status} />
+              {order.delivery_method === "retirada" && <Badge variant="secondary">Retirada</Badge>}
+            </div>
+          </Link>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label="Excluir pedido"
+                className="absolute right-1 top-1 size-10"
+              >
+                <Trash2 className="size-4 text-destructive" />
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Excluir pedido #{order.order_number}?</AlertDialogTitle>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={() => handleDelete(order.id)}>Excluir</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </li>
+      ))}
+      {orders.length === 0 && (
+        <li className="rounded-lg border border-border bg-card py-10 text-center text-sm text-muted-foreground">
+          Nenhum pedido ainda.
+        </li>
+      )}
+    </ul>
+
+    <div className="hidden rounded-lg border border-border bg-card md:block">
       <Table>
         <TableHeader>
           <TableRow>
@@ -134,5 +181,6 @@ export function OrderList({ initialOrders }: { initialOrders: OrderWithItems[] }
         </TableBody>
       </Table>
     </div>
+    </>
   );
 }

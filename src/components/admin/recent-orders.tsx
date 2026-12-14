@@ -14,7 +14,7 @@ export function RecentOrders({ orders }: { orders: OrderWithItems[] }) {
   const router = useRouter();
 
   return (
-    <Card className="p-6">
+    <Card className="p-4 sm:p-6">
       <div className="mb-4 flex items-center justify-between">
         <h2 className="font-display text-lg font-semibold">Pedidos recentes</h2>
         <Link href="/admin/pedidos" className="text-sm text-accent hover:underline">
@@ -22,7 +22,30 @@ export function RecentOrders({ orders }: { orders: OrderWithItems[] }) {
         </Link>
       </div>
 
-      <Table>
+      <ul className="divide-y divide-border md:hidden">
+        {orders.map((order) => (
+          <li key={order.id}>
+            <Link href={`/admin/pedidos/${order.id}`} className="block py-3">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-semibold">#{order.order_number}</span>
+                <span className="text-xs text-muted-foreground">{formatDateTime(order.created_at)}</span>
+              </div>
+              <p className="mt-0.5 truncate text-sm">{order.customer_name}</p>
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-sm font-semibold">{formatPrice(order.total)}</span>
+                <PaymentStatusBadge status={order.payment_status} />
+                <DeliveryStatusBadge status={order.delivery_status} />
+                {order.delivery_method === "retirada" && <Badge variant="secondary">Retirada</Badge>}
+              </div>
+            </Link>
+          </li>
+        ))}
+        {orders.length === 0 && (
+          <li className="py-8 text-center text-sm text-muted-foreground">Nenhum pedido ainda.</li>
+        )}
+      </ul>
+
+      <Table className="hidden md:table">
         <TableHeader>
           <TableRow>
             <TableHead>Pedido</TableHead>

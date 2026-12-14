@@ -57,7 +57,7 @@ export default async function ProdutoPage({
         <span className="text-foreground">{product.name}</span>
       </nav>
 
-      <div className="grid gap-10 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-2">
         <ProductGallery
           images={product.product_images}
           alt={product.name}
