@@ -12,7 +12,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Qual o prazo de entrega?",
     answer:
-      "Postamos seu pedido em até 2 dias úteis após a aprovação do pagamento. O prazo de entrega varia de acordo com o seu CEP e é calculado no carrinho e no checkout — enviamos para todo o Brasil. Depois que o pedido for despachado, você pode acompanhar o status quando quiser em \"Consultar meu pedido\", informando o número do pedido e o e-mail usado na compra.",
+      "Postamos seu pedido em até 2 dias úteis após a aprovação do pagamento. O prazo de entrega varia de acordo com o seu CEP e é calculado no carrinho e no checkout — enviamos para todo o Brasil. Depois que o pedido for despachado, você pode acompanhar o status quando quiser em \"Meus pedidos\" (o ícone de pessoa no topo do site), informando o e-mail e o CPF usados na compra.",
     highlight: true,
   },
   {

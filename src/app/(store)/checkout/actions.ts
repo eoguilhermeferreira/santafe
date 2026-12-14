@@ -408,7 +408,7 @@ async function loadPixOrder(orderId: string) {
   if (!z.string().uuid().safeParse(orderId).success) return null;
   const { data } = await createAdminClient()
     .from("orders")
-    .select("id, order_number, total, discount_label, email, customer_name, cpf, payment_method, payment_status, mercadopago_payment_id")
+    .select("id, order_number, total, discount_label, email, customer_name, cpf, payment_method, payment_status, delivery_status, mercadopago_payment_id")
     .eq("id", orderId)
     .maybeSingle();
   return data;
@@ -427,8 +427,11 @@ export async function getOrCreatePixPayment(orderId: string): Promise<PixPayment
 
   const base = { orderNumber: order.order_number, amount: order.total, discountLabel: order.discount_label };
   if (order.payment_status === "pago") return { ...base, status: "pago" };
+  if (order.payment_status === "reembolsado") return { error: "Este pedido foi reembolsado." };
+  if (order.delivery_status === "cancelado") return { error: "Este pedido foi cancelado." };
 
   const payments = getPaymentClient();
+  const admin = createAdminClient();
   try {
     if (order.mercadopago_payment_id) {
       const existing = await payments.get({ id: order.mercadopago_payment_id });
@@ -436,6 +439,10 @@ export async function getOrCreatePixPayment(orderId: string): Promise<PixPayment
       const data = existing.point_of_interaction?.transaction_data;
       const notExpired = !existing.date_of_expiration || new Date(existing.date_of_expiration) > new Date();
       if (existing.status === "pending" && data?.qr_code && notExpired) {
+        // Código ainda valendo: se o pedido tinha ficado como "falhou", volta a esperar o pagamento.
+        if (order.payment_status !== "pendente") {
+          await admin.from("orders").update({ payment_status: "pendente" }).eq("id", order.id);
+        }
         return {
           ...base,
           status: "pendente",
@@ -473,9 +480,11 @@ export async function getOrCreatePixPayment(orderId: string): Promise<PixPayment
       return { error: PIX_ERROR };
     }
 
-    await createAdminClient()
+    // Código novo = pedido volta a "pendente" (esperando o pagamento). Se ele
+    // vencer sem pagar, o Mercado Pago avisa e o status vira "falhou" de novo.
+    await admin
       .from("orders")
-      .update({ mercadopago_payment_id: String(payment.id) })
+      .update({ mercadopago_payment_id: String(payment.id), payment_status: "pendente" })
       .eq("id", order.id);
 
     return {
@@ -501,7 +510,13 @@ export async function getPixPaymentStatus(orderId: string): Promise<PixPaymentRe
   if (!order) return { error: "Pedido não encontrado." };
 
   const base = { orderNumber: order.order_number };
-  if (order.payment_status !== "pendente" || !order.mercadopago_payment_id) {
+  // Pago ou reembolsado já é definitivo. Pendente e "falhou" são conferidos no
+  // Mercado Pago: um Pix pago continua valendo mesmo se o pedido estava "falhou".
+  if (
+    order.payment_status === "pago" ||
+    order.payment_status === "reembolsado" ||
+    !order.mercadopago_payment_id
+  ) {
     return { ...base, status: order.payment_status };
   }
 

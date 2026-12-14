@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
-import { Menu, Search } from "lucide-react";
+import { Menu, Search, User } from "lucide-react";
 
 import { CartSheet } from "@/components/store/cart-sheet";
 import { Button } from "@/components/ui/button";
@@ -125,7 +125,7 @@ export function Header({ categories }: { categories: Category[] }) {
                 </SheetClose>
                 <SheetClose asChild>
                   <Link href="/pedido" className="rounded-md px-2 py-2 text-sm hover:bg-secondary">
-                    Consultar meu pedido
+                    Meus pedidos
                   </Link>
                 </SheetClose>
               </nav>
@@ -176,6 +176,11 @@ export function Header({ categories }: { categories: Category[] }) {
             onClick={() => setSearchOpen(true)}
           >
             <Search />
+          </Button>
+          <Button asChild variant="ghost" size="icon" aria-label="Meus pedidos">
+            <Link href="/pedido">
+              <User />
+            </Link>
           </Button>
           <CartSheet />
         </div>

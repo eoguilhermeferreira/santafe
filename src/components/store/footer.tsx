@@ -34,7 +34,7 @@ export function Footer() {
             <Link href="/produtos" className="hover:text-accent">Todos os produtos</Link>
             <Link href="/carrinho" className="hover:text-accent">Meu carrinho</Link>
             <Link href="/perguntas-frequentes" className="hover:text-accent">Perguntas frequentes</Link>
-            <Link href="/pedido" className="hover:text-accent">Consultar meu pedido</Link>
+            <Link href="/pedido" className="hover:text-accent">Meus pedidos</Link>
           </nav>
         </div>
 
